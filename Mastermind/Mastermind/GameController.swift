@@ -12,8 +12,9 @@ class GameController {
     private let gameState = GameState()
     private let semaphore = DispatchSemaphore(value: 0)
     
-    func startNewGame() {
-        print("Creating new game...")
+    func startNewGame() -> Bool {
+        print("\nCreating new game...")
+        var success = false
         
         apiClient.createNewGame { [weak self] result in
             switch result {
@@ -21,26 +22,64 @@ class GameController {
                 self?.gameState.reset()
                 self?.gameState.currentGameId = response.gameId
                 print("New game started! Game ID: \(response.gameId)")
-                print("Try to guess the 4-digit code (digits 1-6)\n")
+                print("\nYou are now in guessing mode.")
+                print("Enter a 4-digit code (1-6) or 'menu' to return to main menu\n")
+                success = true
             case .failure(let error):
                 print("Error creating game: \(error.localizedDescription)")
+                success = false
             }
             self?.semaphore.signal()
         }
         
         semaphore.wait()
+        return success
     }
     
-    func makeGuess(_ guess: String) {
-        guard let gameId = gameState.currentGameId else {
-            print("No active game. Start a new game first!")
+    func playGame() {
+        guard gameState.currentGameId != nil else {
+            print("No active game.")
             return
         }
         
-        // Validate guess
-        let validation = Validator.validateGuess(guess)
-        guard validation.isValid else {
-            print("Invalid guess: \(validation.message)")
+        var gameActive = true
+        
+        while gameActive {
+            print("Enter guess (or 'menu' to return): ", terminator: "")
+            
+            if let input = readLine()?.trimmingCharacters(in: .whitespacesAndNewlines) {
+                if input.lowercased() == "menu" {
+                    endCurrentGame()
+                    gameActive = false
+                    continue
+                }
+                
+                if input.lowercased() == "exit" {
+                    endCurrentGame()
+                    exit(0)
+                }
+                
+                // Validate guess
+                let validation = Validator.validateGuess(input)
+                guard validation.isValid else {
+                    print("Invalid guess: \(validation.message)")
+                    continue
+                }
+                
+                // Make the guess
+                makeGuess(input) { won in
+                    if won {
+                        gameActive = false
+                    }
+                }
+            }
+        }
+    }
+    
+    private func makeGuess(_ guess: String, completion: @escaping (Bool) -> Void) {
+        guard let gameId = gameState.currentGameId else {
+            print("No active game.")
+            completion(false)
             return
         }
         
@@ -48,38 +87,27 @@ class GameController {
             switch result {
             case .success(let response):
                 self?.gameState.attemptCount += 1
-                self?.gameState.guessHistory.append((guess: guess, black: response.black, white: response.white))
                 
                 print("\nGuess #\(self?.gameState.attemptCount ?? 0): \(guess)")
-                print("Result: \(response.black) Black (correct position), \(response.white) White (wrong position)")
+                print("Result: \(response.black) Black (correct position), \(response.white) White (wrong position)\n")
                 
                 if response.black == 4 {
-                    print("\n🎉 Congratulations! You've cracked the code!")
-                    print("Total attempts: \(self?.gameState.attemptCount ?? 0)")
+                    print("Congratulations! You've cracked the code!")
+                    print("Total attempts: \(self?.gameState.attemptCount ?? 0)\n")
                     self?.gameState.reset()
+                    completion(true)
+                } else {
+                    completion(false)
                 }
                 
             case .failure(let error):
                 print("Error making guess: \(error.localizedDescription)")
+                completion(false)
             }
             self?.semaphore.signal()
         }
         
         semaphore.wait()
-    }
-    
-    func showHistory() {
-        guard !gameState.guessHistory.isEmpty else {
-            print("No guesses made yet in this game.")
-            return
-        }
-        
-        print("\nGuess History:")
-        print("═══════════════════════════════")
-        for (index, entry) in gameState.guessHistory.enumerated() {
-            print("Attempt #\(index + 1): \(entry.guess) → B:\(entry.black) W:\(entry.white)")
-        }
-        print("═══════════════════════════════\n")
     }
     
     func endCurrentGame() {

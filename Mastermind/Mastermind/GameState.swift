@@ -38,12 +38,11 @@ struct ErrorResponse: Codable {
 // MARK: - Game State
 class GameState {
     var currentGameId: String?
-    var guessHistory: [(guess: String, black: Int, white: Int)] = []
     var attemptCount: Int = 0
     
     func reset() {
         currentGameId = nil
-        guessHistory.removeAll()
         attemptCount = 0
     }
 }
+

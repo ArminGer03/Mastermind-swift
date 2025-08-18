@@ -29,4 +29,3 @@ class Validator {
         return (true, "Valid")
     }
 }
-

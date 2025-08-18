@@ -4,62 +4,41 @@
 //
 //  Created by Armin on 8/16/25.
 //
+//
 
 import Foundation
 
 let gameController = GameController()
 
-print("╔═══════════════════════════════╗")
-print("║      MASTERMIND GAME          ║")
-print("╚═══════════════════════════════╝")
+print("================================")
+print("      MASTERMIND GAME")
+print("================================")
 print("\nWelcome to Mastermind!")
 print("Try to guess the 4-digit code where each digit is between 1-6")
-print("Type 'exit' at any time to quit\n")
-
-func printMenu() {
-    print("\n╔═══════════════════════════════╗")
-    print("║         MAIN MENU             ║")
-    print("╚═══════════════════════════════╝")
-    print("1. new    - Start a new game")
-    print("2. guess  - Make a guess")
-    print("3. history - Show guess history")
-    print("4. exit   - Exit the game")
-    print("\nEnter command: ", terminator: "")
-}
+print("Type 'exit' at any time to quit the application\n")
 
 var isRunning = true
 
 while isRunning {
-    printMenu()
+    print("MAIN MENU")
+    print("---------")
+    print("1. new  - Start a new game")
+    print("2. exit - Exit the application")
+    print("\nEnter command: ", terminator: "")
     
     if let input = readLine()?.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) {
         switch input {
-        case "exit", "4":
-            gameController.endCurrentGame()
+        case "exit", "2":
             isRunning = false
-            print("\nThanks for playing Mastermind! Goodbye! 👋")
+            print("\nThanks for playing Mastermind! Goodbye!")
             
         case "new", "1":
-            gameController.endCurrentGame()
-            gameController.startNewGame()
-            
-        case "guess", "2":
-            print("Enter your 4-digit guess (digits 1-6): ", terminator: "")
-            if let guess = readLine()?.trimmingCharacters(in: .whitespacesAndNewlines) {
-                if guess.lowercased() == "exit" {
-                    gameController.endCurrentGame()
-                    isRunning = false
-                    print("\nThanks for playing Mastermind! Goodbye! 👋")
-                } else {
-                    gameController.makeGuess(guess)
-                }
+            if gameController.startNewGame() {
+                gameController.playGame()
             }
             
-        case "history", "3":
-            gameController.showHistory()
-            
         default:
-            print("Unknown command. Please try again.")
+            print("Unknown command. Please try again.\n")
         }
     }
 }

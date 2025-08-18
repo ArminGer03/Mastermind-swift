@@ -100,7 +100,7 @@ class APIClient {
         task.resume()
     }
     
-
+    
     func deleteGame(gameId: String, completion: @escaping (Result<Void, Error>) -> Void) {
         guard let url = URL(string: "\(baseURL)/game/\(gameId)") else {
             completion(.failure(APIError.invalidURL))
