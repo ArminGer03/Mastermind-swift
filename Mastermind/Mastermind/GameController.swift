@@ -45,7 +45,7 @@ class GameController {
         var gameActive = true
         
         while gameActive {
-            print("Enter guess (or 'menu' to return): ", terminator: "")
+            print("Enter guess (or 'menu' or 'exit'): ", terminator: "")
             
             if let input = readLine()?.trimmingCharacters(in: .whitespacesAndNewlines) {
                 if input.lowercased() == "menu" {
@@ -118,7 +118,7 @@ class GameController {
         apiClient.deleteGame(gameId: gameId) { [weak self] result in
             switch result {
             case .success:
-                print("Game ended.")
+                print("Game ended (Deleted).")
             case .failure(let error):
                 print("Error ending game: \(error.localizedDescription)")
             }
@@ -129,4 +129,3 @@ class GameController {
         gameState.reset()
     }
 }
-

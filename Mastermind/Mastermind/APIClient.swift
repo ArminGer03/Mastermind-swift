@@ -23,22 +23,45 @@ class APIClient {
             completion(.failure(APIError.invalidURL))
             return
         }
-        
+
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
             if let error = error {
                 completion(.failure(error))
                 return
             }
-            
-            guard let data = data else {
+
+            guard let httpResponse = response as? HTTPURLResponse else {
                 completion(.failure(APIError.noData))
                 return
             }
-            
+
+            guard let data = data, !data.isEmpty else {
+                if httpResponse.statusCode >= 400 {
+                    completion(.failure(APIError.serverError("HTTP \(httpResponse.statusCode): empty error body")))
+                } else {
+                    completion(.failure(APIError.noData))
+                }
+                return
+            }
+
+            if httpResponse.statusCode >= 400 {
+                if let apiErr = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                    completion(.failure(APIError.serverError(apiErr.error)))
+                    return
+                } else if let text = String(data: data, encoding: .utf8) {
+                    completion(.failure(APIError.serverError("HTTP \(httpResponse.statusCode): \(text)")))
+                    return
+                } else {
+                    completion(.failure(APIError.serverError("HTTP \(httpResponse.statusCode): <non-utf8 body>")))
+                    return
+                }
+            }
+
             do {
                 let gameResponse = try JSONDecoder().decode(CreateGameResponse.self, from: data)
                 completion(.success(gameResponse))
@@ -46,10 +69,10 @@ class APIClient {
                 completion(.failure(APIError.decodingError))
             }
         }
-        
+
         task.resume()
     }
-    
+
     
     func makeGuess(gameId: String, guess: String, completion: @escaping (Result<GuessResponse, Error>) -> Void) {
         guard let url = URL(string: "\(baseURL)/guess") else {
